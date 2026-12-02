@@ -4,9 +4,10 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQueryState, parseAsInteger } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { Download, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import Link from "next/link";
+import { StemsPanel } from "@/components/features/tracks/stems-panel";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -56,7 +57,6 @@ import { usePlayerStore } from "@/stores/playerStore";
 import { CommentThread } from "@/components/features/comments/comment-thread";
 import { CommentForm } from "@/components/features/comments/comment-form";
 import { Waveform } from "@/components/features/tracks/waveform";
-import { StemsPanel } from "@/components/features/tracks/stems-panel";
 import { TrackEditDialog } from "@/components/features/tracks/track-edit-dialog";
 import { VersionUploadDialog } from "@/components/features/tracks/version-upload-dialog";
 import { VersionEditDialog } from "@/components/features/tracks/version-edit-dialog";
@@ -587,7 +587,7 @@ export default function TrackDetailPage() {
       onFileDrop={handleFileDrop}
       message="Drop audio file to create a new version"
     >
-      <div className="container mx-auto min-h-screen max-w-6xl overflow-x-hidden px-4 py-6 sm:px-6 sm:py-12">
+      <div className="container mx-auto min-h-screen max-w-[1600px] overflow-x-hidden px-4 py-6 sm:px-6 sm:py-12">
         <div className="mb-6">
           <BackButton
             href={`/projects/${projectId}`}
@@ -640,31 +640,29 @@ export default function TrackDetailPage() {
           </div>
         </div>
 
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)]">
+          <aside className="order-2 lg:order-1" aria-label="Version history">
+            <Card>
+              <CardHeader><CardTitle>Version history</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <Button size="sm" onClick={handleUploadClick} className="w-full">+ New Version</Button>
+                {versions?.length ? (
+                  <div className="flex flex-wrap gap-2 lg:flex-col" aria-label="Select a version">
+                    {versions.map((version) => (
+                      <Button key={version.id} variant={version.id === selectedVersion?.id ? "default" : "outline"} size="sm" className="justify-start" aria-pressed={version.id === selectedVersion?.id} onClick={() => handleSelectVersion(version.versionNumber)}>
+                        v{version.versionNumber} {version.isMaster && <Badge variant="secondary">MASTER</Badge>}
+                      </Button>
+                    ))}
+                  </div>
+                ) : <p className="text-sm text-muted-foreground">No versions yet.</p>}
+              </CardContent>
+            </Card>
+          </aside>
+          <main className="order-1 min-w-0 lg:order-2">
+
         {track.versionCount > 0 ? (
           <>
-            {/* Version Selector */}
-            <div className="mb-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2 sm:flex-wrap">
-              <Select
-                value={selectedVersion?.versionNumber.toString() || ""}
-                onValueChange={(value) => handleSelectVersion(parseInt(value))}
-              >
-                <SelectTrigger className="border-foreground w-full sm:w-auto" size="sm">
-                  <SelectValue placeholder="Select version" />
-                </SelectTrigger>
-                <SelectContent>
-                  {versions?.map((version) => (
-                    <SelectItem
-                      key={version.id}
-                      value={version.versionNumber.toString()}
-                    >
-                      v{version.versionNumber}
-                      {version.isMaster && (
-                        <Badge className="ml-2 text-xs">MASTER</Badge>
-                      )}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="mb-2 flex flex-wrap items-center gap-2">
               <div className="flex flex-wrap gap-2">
                 {selectedVersion && !selectedVersion.isMaster && (
                   <Button
@@ -728,16 +726,7 @@ export default function TrackDetailPage() {
                   </AlertDialog>
                 )}
               </div>
-              <div className="sm:ml-auto w-full sm:w-auto">
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={handleUploadClick}
-                  className="w-full sm:w-auto text-xs"
-                >
-                  + New Version
-                </Button>
-              </div>
+
             </div>
 
             <Card className="mb-6">
@@ -910,6 +899,9 @@ export default function TrackDetailPage() {
             </CardContent>
           </Card>
         )}
+
+          </main>
+        </div>
 
         {/* Dialogs */}
         <TrackEditDialog
