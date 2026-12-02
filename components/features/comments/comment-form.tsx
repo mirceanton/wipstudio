@@ -7,7 +7,6 @@ import { TextareaAutosize } from "@/components/ui/textarea";
 import { useCreateComment } from "@/hooks/use-comments";
 import { MAX_COMMENT_LENGTH } from "@/lib/validations/comment";
 import { useUIStore } from "@/stores/uiStore";
-import { usePlayerStore } from "@/stores/playerStore";
 
 interface CommentFormProps {
   trackId: string;
@@ -19,22 +18,13 @@ interface CommentFormProps {
 export const CommentForm = ({
   trackId,
   versionId,
-  timestamp: initialTimestamp,
+  timestamp,
   onSeek,
 }: CommentFormProps) => {
   const [content, setContent] = useState("");
-  const [timestamp, setTimestamp] = useState<number | undefined>(
-    initialTimestamp
-  );
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { focusCommentInput, setFocusCommentInput } = useUIStore();
-  const { waveSurfer } = usePlayerStore();
   const createComment = useCreateComment();
-
-  // Sync with prop if it changes (e.g. clicking waveform)
-  useEffect(() => {
-    setTimestamp(initialTimestamp);
-  }, [initialTimestamp]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,13 +43,10 @@ export const CommentForm = ({
 
   useEffect(() => {
     if (focusCommentInput && textareaRef.current) {
-      if (waveSurfer) {
-        setTimestamp(waveSurfer.getCurrentTime());
-      }
       textareaRef.current.focus();
       setFocusCommentInput(false);
     }
-  }, [focusCommentInput, setFocusCommentInput, waveSurfer]);
+  }, [focusCommentInput, setFocusCommentInput]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
