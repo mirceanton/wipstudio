@@ -842,7 +842,7 @@ export default function TrackDetailPage() {
                   <div>
                     <CardTitle>Comments ({comments.length})</CardTitle>
                     <CardDescription className="text-xs">
-                      Click on the waveform to add a comment at a specific time
+                      Comments follow playback. Click the waveform to choose a time.
                     </CardDescription>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -882,7 +882,9 @@ export default function TrackDetailPage() {
                   <CommentForm
                     trackId={trackId}
                     versionId={selectedVersion.id}
-                    timestamp={commentTimestamp}
+                    timestamp={
+                      isSelectedVersionActive ? playerCurrentTime : commentTimestamp
+                    }
                     onSeek={handleSeekToTime}
                   />
                 )}
@@ -906,8 +908,7 @@ export default function TrackDetailPage() {
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground uppercase font-medium tracking-tight">
-                    No comments yet. Click on the waveform to add a comment at a
-                    specific time.
+                    No comments yet.
                   </p>
                 )}
               </CardContent>
