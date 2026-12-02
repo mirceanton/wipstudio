@@ -3,7 +3,8 @@ import { auth } from "@/lib/auth/auth";
 import { headers } from "next/headers";
 import { db } from "@/lib/db/db";
 import { trackVersion, track, project } from "@/lib/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
+import { deleteVersionStemFiles } from "@/lib/storage/stem-cleanup";
 import { updateTrackVersionSchema, setMasterVersionSchema } from "@/lib/validations/track-version";
 import { z } from "zod";
 import { deleteS3File } from "@/lib/storage/s3";
@@ -50,6 +51,10 @@ export async function PATCH(
       return NextResponse.json({ error: "Track not found or access denied." }, { status: 404 });
     }
 
+    const [existingVersion] = await db.select({ id: trackVersion.id }).from(trackVersion)
+      .where(and(eq(trackVersion.id, versionId), eq(trackVersion.trackId, trackId))).limit(1);
+    if (!existingVersion) return NextResponse.json({ error: "Version not found" }, { status: 404 });
+
     const body = await request.json();
 
     // Check if this is a setMaster request
@@ -67,7 +72,7 @@ export async function PATCH(
         const updatedVersion = await db
           .update(trackVersion)
           .set({ isMaster: true })
-          .where(eq(trackVersion.id, versionId))
+          .where(and(eq(trackVersion.id, versionId), eq(trackVersion.trackId, trackId)))
           .returning();
 
         if (updatedVersion.length === 0) {
@@ -89,7 +94,7 @@ export async function PATCH(
       .set({
         notes: validatedData.notes,
       })
-      .where(eq(trackVersion.id, versionId))
+      .where(and(eq(trackVersion.id, versionId), eq(trackVersion.trackId, trackId)))
       .returning();
 
     if (updatedVersion.length === 0) {
@@ -161,7 +166,7 @@ export async function DELETE(
     const versionRecord = await db
       .select()
       .from(trackVersion)
-      .where(eq(trackVersion.id, versionId))
+      .where(and(eq(trackVersion.id, versionId), eq(trackVersion.trackId, trackId)))
       .limit(1);
 
     if (versionRecord.length === 0) {
@@ -184,16 +189,14 @@ export async function DELETE(
       );
     }
 
-    // Delete the file from S3
-    try {
-      await deleteS3File(versionRecord[0].audioUrl);
-    } catch (error) {
-      console.error("Error deleting file from S3:", error);
-      // Continue with database deletion even if S3 deletion fails
-    }
+    // Delete stem objects before their rows cascade.
+    await deleteVersionStemFiles(versionId);
+
+    // Retain the row for retry if storage cleanup fails.
+    await deleteS3File(versionRecord[0].audioUrl);
 
     // Delete the version from database
-    await db.delete(trackVersion).where(eq(trackVersion.id, versionId));
+    await db.delete(trackVersion).where(and(eq(trackVersion.id, versionId), eq(trackVersion.trackId, trackId)));
 
     // Set latest version as master if the deleted one was master
     if (versionRecord[0].isMaster) {

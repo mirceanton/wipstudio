@@ -1,3 +1,4 @@
+import { deleteVersionStemFiles } from "@/lib/storage/stem-cleanup";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { headers } from "next/headers";
@@ -302,20 +303,11 @@ export async function DELETE(
       .from(trackVersion)
       .where(eq(trackVersion.trackId, trackId));
 
-    // Delete all version files from S3
-    const versionDeletePromises = versions.map(async (version) => {
-      try {
-        await deleteS3File(version.audioUrl);
-      } catch (error) {
-        console.error(
-          `Failed to delete version file ${version.audioUrl}:`,
-          error
-        );
-        // Continue deletion even if S3 deletion fails
-      }
-    });
-
-    await Promise.allSettled(versionDeletePromises);
+    // Keep database references if storage cleanup fails, so deletion can be retried.
+    for (const version of versions) {
+      await deleteVersionStemFiles(version.id);
+      await deleteS3File(version.audioUrl);
+    }
 
     // Delete all versions from database (will cascade due to FK)
     await db.delete(trackVersion).where(eq(trackVersion.trackId, trackId));

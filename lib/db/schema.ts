@@ -136,6 +136,14 @@ export const trackVersion = pgTable("track_version", {
     .notNull(),
 });
 
+export const trackStem = pgTable("track_stem", {
+  id: text("id").primaryKey(),
+  versionId: text("version_id").notNull().references(() => trackVersion.id, { onDelete: "cascade" }),
+  label: text("label").notNull(),
+  audioUrl: text("audio_url").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const comment = pgTable("comment", {
   id: text("id").primaryKey(),
   versionId: text("version_id")

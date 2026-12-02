@@ -1,3 +1,4 @@
+import { deleteVersionStemFiles } from "@/lib/storage/stem-cleanup";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { headers } from "next/headers";
@@ -252,28 +253,14 @@ export async function DELETE(
     // Fetch all tracks for this project
     const tracks = await db.select().from(track).where(eq(track.projectId, id));
 
-    // For each track, fetch and delete all version files from S3
-    const allVersionDeletePromises = tracks.flatMap((t) =>
-      db
-        .select()
-        .from(trackVersion)
-        .where(eq(trackVersion.trackId, t.id))
-        .then((versions) =>
-          versions.map(async (version) => {
-            try {
-              await deleteS3File(version.audioUrl);
-            } catch (error) {
-              console.error(
-                `Failed to delete version file ${version.audioUrl}:`,
-                error
-              );
-            }
-          })
-        )
-        .then((promises) => Promise.allSettled(promises))
-    );
-
-    await Promise.all(allVersionDeletePromises);
+    // Keep database references if storage cleanup fails, so deletion can be retried.
+    for (const t of tracks) {
+      const versions = await db.select().from(trackVersion).where(eq(trackVersion.trackId, t.id));
+      for (const version of versions) {
+        await deleteVersionStemFiles(version.id);
+        await deleteS3File(version.audioUrl);
+      }
+    }
 
     // Delete the project (tracks and versions will be deleted automatically via cascade)
     await db.delete(project).where(eq(project.id, id));

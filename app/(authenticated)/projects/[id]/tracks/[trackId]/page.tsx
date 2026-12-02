@@ -54,6 +54,7 @@ import { usePlayerStore } from "@/stores/playerStore";
 import { CommentThread } from "@/components/features/comments/comment-thread";
 import { CommentForm } from "@/components/features/comments/comment-form";
 import { Waveform } from "@/components/features/tracks/waveform";
+import { StemsPanel } from "@/components/features/tracks/stems-panel";
 import { TrackEditDialog } from "@/components/features/tracks/track-edit-dialog";
 import { VersionUploadDialog } from "@/components/features/tracks/version-upload-dialog";
 import { VersionEditDialog } from "@/components/features/tracks/version-edit-dialog";
@@ -834,6 +835,8 @@ export default function TrackDetailPage() {
                 )}
               </CardContent>
             </Card>
+
+            {selectedVersion && <div className="mb-6"><StemsPanel trackId={trackId} versionId={selectedVersion.id} /></div>}
 
             {/* Comments Section */}
             <Card>
