@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryState, parseAsInteger } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { Download, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -344,6 +345,7 @@ export default function TrackDetailPage() {
     setVersionUploadDialogOpen,
   } = useUIStore();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteTrackDialogOpen, setIsDeleteTrackDialogOpen] = useState(false);
   const [editingVersion, setEditingVersion] = useState<{
     versionId: string;
     notes: string;
@@ -593,49 +595,48 @@ export default function TrackDetailPage() {
             onClick={handoffPlaybackToInternal}
           />
 
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-4 gap-3 sm:gap-4">
+          <div className="flex items-start justify-between gap-3 mb-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2 mb-2">
-                <h1 className="min-w-0 break-words text-2xl sm:text-3xl font-bold uppercase tracking-tighter">{track.name}</h1>
-                <Button variant="ghost" size="icon-sm" onClick={() => setIsEditDialogOpen(true)} aria-label="Rename track"><Pencil aria-hidden="true" /></Button>
+                <h1 className="min-w-0 break-words text-2xl sm:text-3xl font-bold uppercase tracking-tighter">
+                  {track.name}
+                </h1>
+                <Button variant="ghost" size="icon-sm" onClick={() => setIsEditDialogOpen(true)} aria-label="Rename track">
+                  <Pencil aria-hidden="true" />
+                </Button>
               </div>
               <p className="text-muted-foreground text-xs font-medium uppercase tracking-tight">
                 Created <DateTime date={track.createdAt} mode="date" />
               </p>
             </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
-              <Button variant="outline" asChild className="text-xs sm:text-sm">
-                <Link href={`/projects/${projectId}/tracks/${trackId}/lyrics`}>
-                  Lyrics
-                </Link>
-              </Button>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" className="text-xs sm:text-sm">
-                    Delete Track
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete Track</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Are you sure you want to delete &quot;{track.name}&quot;?
-                      This action cannot be undone and will delete all versions
-                      and audio files.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={handleDeleteTrack}
-                      className="bg-destructive text-white border-destructive hover:bg-white hover:text-destructive hover:border-destructive"
-                    >
-                      Delete
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
+            <Button variant="outline" asChild><Link href={`/projects/${projectId}/tracks/${trackId}/lyrics`}>Lyrics</Link></Button>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="Track actions">
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {selectedVersion && <DropdownMenuItem asChild><a href={selectedVersion.audioUrl}><Download /> Download version</a></DropdownMenuItem>}
+                <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteTrackDialogOpen(true)}>
+                  <Trash2 /> Delete track
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <AlertDialog open={isDeleteTrackDialogOpen} onOpenChange={setIsDeleteTrackDialogOpen}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Track</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to delete &quot;{track.name}&quot;? This action cannot be undone and will delete all versions and audio files.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteTrack} className="bg-destructive text-white border-destructive hover:bg-white hover:text-destructive hover:border-destructive">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
 
@@ -674,16 +675,6 @@ export default function TrackDetailPage() {
                     className="text-xs"
                   >
                     Set as Master
-                  </Button>
-                )}
-                {selectedVersion && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    asChild
-                    className="text-xs"
-                  >
-                    <a href={selectedVersion.audioUrl}>Download</a>
                   </Button>
                 )}
                 {selectedVersion && (
