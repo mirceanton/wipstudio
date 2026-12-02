@@ -1,3 +1,4 @@
+import { filesystemEnabled, uploadToken } from "@/lib/storage/filesystem";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { headers } from "next/headers";
@@ -38,11 +39,10 @@ export async function POST(request: NextRequest) {
     const objectName = `${validatedData.projectId}/tracks/${versionId}${fileExtension}`;
 
     // Generate presigned URL for upload (valid for 15 minutes)
-    const uploadUrl = await generatePresignedPutUrl(
-      objectName,
-      15 * 60, // 15 minutes in seconds
-      validatedData.fileType
-    );
+    const expires = Date.now() + 15 * 60 * 1000;
+    const uploadUrl = filesystemEnabled()
+      ? `/api/storage/${validatedData.projectId}/${encodeURIComponent(`${versionId}${fileExtension}`)}?expires=${expires}&token=${uploadToken(objectName, session.user.id, expires)}`
+      : await generatePresignedPutUrl(objectName, 15 * 60, validatedData.fileType);
 
     // Return the object key as objectUrl (we'll generate presigned URLs when retrieving)
     // This way we can regenerate fresh presigned URLs that don't expire

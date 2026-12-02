@@ -338,7 +338,7 @@ async function uploadFileWithChunking(
   const chunkSize = parseInt(getPublicEnv().UPLOAD_CHUNK_SIZE, 10);
 
   // Use simple upload for small files
-  if (file.size < chunkSize) {
+  if (getPublicEnv().STORAGE_BACKEND === "filesystem" || file.size < chunkSize) {
     const { uploadUrl, objectUrl } = await getPresignedUrl({
       fileName: file.name,
       fileType: file.type,
