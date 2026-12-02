@@ -10,7 +10,7 @@ import {
   projectMember,
   user,
 } from "@/lib/db/schema";
-import { eq, count, inArray } from "drizzle-orm";
+import { eq, count, inArray, and } from "drizzle-orm";
 import { createTrackSchema } from "@/lib/validations/track";
 import { z } from "zod";
 import { nanoid } from "nanoid";
@@ -54,6 +54,11 @@ export async function GET(
     const sortBy = searchParams.get("sortBy") || "createdAt";
     const sortOrder = searchParams.get("sortOrder") || "desc";
 
+    const status = searchParams.get("status");
+    if (status && !["todo", "in_progress", "done"].includes(status)) {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
+
     // Parse pagination parameters
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.min(
@@ -72,18 +77,22 @@ export async function GET(
       );
     }
 
+    const condition = status
+      ? and(
+          eq(track.projectId, projectId),
+          eq(track.status, status as "todo" | "in_progress" | "done")
+        )
+      : eq(track.projectId, projectId);
+
     // Get total count for pagination
     const totalCountResult = await db
       .select({ count: count() })
       .from(track)
-      .where(eq(track.projectId, projectId));
+      .where(condition);
     const total = totalCountResult[0]?.count || 0;
 
     // Fetch all tracks for the project
-    const tracksQuery = await db
-      .select()
-      .from(track)
-      .where(eq(track.projectId, projectId));
+    const tracksQuery = await db.select().from(track).where(condition);
 
     // Fetch all versions for all tracks in a single query
     const trackIds = tracksQuery.map((t) => t.id);
@@ -306,7 +315,10 @@ export async function POST(
       projectId,
     });
     if (!isProjectObjectKey(projectId, validatedData.audioUrl)) {
-      return NextResponse.json({ error: "Invalid object key" }, { status: 403 });
+      return NextResponse.json(
+        { error: "Invalid object key" },
+        { status: 403 }
+      );
     }
     let detectedAudioFormat: string | undefined;
 

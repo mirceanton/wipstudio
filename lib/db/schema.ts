@@ -98,6 +98,9 @@ export const project = pgTable("project", {
 export const track = pgTable("track", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  status: text("status", { enum: ["todo", "in_progress", "done"] })
+    .default("in_progress")
+    .notNull(),
   projectId: text("project_id")
     .notNull()
     .references(() => project.id, { onDelete: "cascade" }),

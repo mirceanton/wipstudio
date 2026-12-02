@@ -1,9 +1,11 @@
+import type { TrackStatus } from "@/lib/track-status";
 import { PaginationInfo } from "./pagination";
 import { Member } from "./member";
 
 export interface Track {
   id: string;
   name: string;
+  status: TrackStatus;
   projectId: string;
   createdAt: string;
   updatedAt: string;

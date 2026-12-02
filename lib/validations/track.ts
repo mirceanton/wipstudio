@@ -80,6 +80,7 @@ export const createTrackSchema = z.object({
 });
 
 export const updateTrackSchema = z.object({
+  status: z.enum(["todo", "in_progress", "done"]).optional(),
   name: z
     .string()
     .min(1, "Track name is required")

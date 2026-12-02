@@ -19,6 +19,7 @@ import type {
   ChunkUrlsResponse,
   PaginatedTracksResponse,
 } from "@/types/track";
+import type { TrackStatus } from "@/lib/track-status";
 import { usePlayerStore } from "@/stores/playerStore";
 import { getPublicEnv } from "@/app/public-env";
 
@@ -26,8 +27,13 @@ import { getPublicEnv } from "@/app/public-env";
 export const trackKeys = {
   all: ["tracks"] as const,
   lists: () => [...trackKeys.all, "list"] as const,
-  list: (projectId: string, sortBy?: string, sortOrder?: string) =>
-    [...trackKeys.lists(), projectId, { sortBy, sortOrder }] as const,
+  list: (
+    projectId: string,
+    sortBy?: string,
+    sortOrder?: string,
+    status?: TrackStatus
+  ) =>
+    [...trackKeys.lists(), projectId, { sortBy, sortOrder, status }] as const,
   details: () => [...trackKeys.all, "detail"] as const,
   detail: (id: string) => [...trackKeys.details(), id] as const,
   versions: (trackId: string) =>
@@ -45,6 +51,7 @@ export interface TrackSortOptions {
 
 export interface TrackQueryOptions extends TrackSortOptions {
   limit?: number;
+  status?: TrackStatus;
 }
 
 // Fetch tracks for a project with pagination
@@ -54,6 +61,7 @@ async function fetchTracks(
   options?: TrackQueryOptions
 ): Promise<PaginatedTracksResponse> {
   const params = new URLSearchParams();
+  if (options?.status) params.set("status", options.status);
   if (options?.sortBy) params.set("sortBy", options.sortBy);
   if (options?.sortOrder) params.set("sortOrder", options.sortOrder);
   params.set("page", page.toString());
@@ -338,7 +346,10 @@ async function uploadFileWithChunking(
   const chunkSize = parseInt(getPublicEnv().UPLOAD_CHUNK_SIZE, 10);
 
   // Use simple upload for small files
-  if (getPublicEnv().STORAGE_BACKEND === "filesystem" || file.size < chunkSize) {
+  if (
+    getPublicEnv().STORAGE_BACKEND === "filesystem" ||
+    file.size < chunkSize
+  ) {
     const { uploadUrl, objectUrl } = await getPresignedUrl({
       fileName: file.name,
       fileType: file.type,
@@ -416,7 +427,12 @@ async function uploadFileWithChunking(
 // Hooks
 export function useTracks(projectId: string, options?: TrackQueryOptions) {
   return useInfiniteQuery({
-    queryKey: trackKeys.list(projectId, options?.sortBy, options?.sortOrder),
+    queryKey: trackKeys.list(
+      projectId,
+      options?.sortBy,
+      options?.sortOrder,
+      options?.status
+    ),
     queryFn: ({ pageParam }) => fetchTracks(projectId, pageParam, options),
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
