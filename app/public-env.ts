@@ -4,6 +4,7 @@ import { createPublicEnv } from "next-public-env";
 export const { getPublicEnv, PublicEnv } = createPublicEnv(
   {
     NODE_ENV: process.env.NODE_ENV,
+    STORAGE_BACKEND: process.env.STORAGE_BACKEND,
     UPLOAD_CHUNK_SIZE: process.env.UPLOAD_CHUNK_SIZE,
     REQUIRE_EMAIL_VERIFICATION: process.env.REQUIRE_EMAIL_VERIFICATION,
     DISABLE_SIGN_UP: process.env.DISABLE_SIGN_UP,
@@ -16,6 +17,7 @@ export const { getPublicEnv, PublicEnv } = createPublicEnv(
   {
     schema: (z) => ({
       NODE_ENV: z.enum(["development", "production", "test"]),
+      STORAGE_BACKEND: z.enum(["s3", "filesystem"]).default("s3"),
       UPLOAD_CHUNK_SIZE: z
         .string()
         .default((5 * 1024 * 1024 * 1024).toString()), // 5GB (effectively disabling chunking unless explicitly configured)

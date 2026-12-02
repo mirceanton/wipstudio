@@ -1,3 +1,4 @@
+import { filesystemEnabled, checkFilesystem, filesystemRead, filesystemHeader, filesystemDelete } from "./filesystem";
 import {
   S3Client,
   HeadBucketCommand,
@@ -85,6 +86,7 @@ export const s3PresignedClient = new Proxy({} as S3Client, {
 
 // Ensure bucket exists
 export async function ensureBucketExists(): Promise<void> {
+  if (filesystemEnabled()) return checkFilesystem();
   const config = getS3Config();
   try {
     await s3Client.send(new HeadBucketCommand({ Bucket: config.bucket }));
@@ -129,6 +131,11 @@ export async function generatePresignedGetUrl(
   expiresIn: number = 3600, // 1 hour default
   filename?: string
 ): Promise<string> {
+  if (filesystemEnabled()) {
+    const [project, , name] = objectKey.split("/");
+    const query = filename ? `?download=${encodeURIComponent(filename)}` : "";
+    return `/api/storage/${encodeURIComponent(project)}/${encodeURIComponent(name)}${query}`;
+  }
   const config = getS3Config();
 
   const command = new GetObjectCommand({
@@ -144,6 +151,7 @@ export async function generatePresignedGetUrl(
 
 // Delete an object from S3
 export async function deleteS3File(objectKey: string): Promise<void> {
+  if (filesystemEnabled()) return filesystemDelete(objectKey);
   const config = getS3Config();
   await s3Client.send(
     new DeleteObjectCommand({
@@ -158,6 +166,7 @@ export async function getFileHeader(
   objectKey: string,
   bytesToRead: number = 50
 ): Promise<Buffer> {
+  if (filesystemEnabled()) return filesystemHeader(objectKey, bytesToRead);
   const config = getS3Config();
   const command = new GetObjectCommand({
     Bucket: config.bucket,
@@ -182,6 +191,7 @@ export async function getFileHeader(
 
 // Download a complete file from S3
 export async function getS3FileBuffer(objectKey: string): Promise<Buffer> {
+  if (filesystemEnabled()) return filesystemRead(objectKey);
   const config = getS3Config();
   const command = new GetObjectCommand({
     Bucket: config.bucket,

@@ -1,3 +1,4 @@
+import { filesystemEnabled, checkFilesystem } from "@/lib/storage/filesystem";
 import { sql } from "drizzle-orm";
 import { HeadBucketCommand } from "@aws-sdk/client-s3";
 import net from "node:net";
@@ -77,6 +78,7 @@ async function checkDatabase(): Promise<void> {
 }
 
 async function checkS3(): Promise<void> {
+  if (filesystemEnabled()) return checkFilesystem();
   const config = getS3Config();
 
   await s3Client.send(

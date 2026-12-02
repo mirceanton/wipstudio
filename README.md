@@ -127,3 +127,5 @@ All configuration is done via environment variables in `.env`.
 This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
 
 Waveform data can be backfilled separately with `bun run backfill:waveform-peaks` after configuring PostgreSQL and S3. Failed files are reported and can be retried on a later run.
+
+Filesystem storage is available with `STORAGE_BACKEND=filesystem` and an absolute `STORAGE_PATH` backed by a persistent volume. It requires a `BETTER_AUTH_SECRET` of at least 32 characters. Uploads are streamed through the web process and limited by `MAX_UPLOAD_BYTES` (default 5 GiB); configure the reverse proxy and volume capacity accordingly. Run a single replica with this backend and back up the uploads volume together with PostgreSQL. Existing S3 data is not automatically migrated.
