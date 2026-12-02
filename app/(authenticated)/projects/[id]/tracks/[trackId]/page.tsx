@@ -6,7 +6,7 @@ import { useQueryState, parseAsInteger } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import Link from "next/link";
+import { LyricsPreview } from "@/components/features/tracks/lyrics-preview";
 import { StemsPanel } from "@/components/features/tracks/stems-panel";
 
 import { Button } from "@/components/ui/button";
@@ -609,7 +609,6 @@ export default function TrackDetailPage() {
                 Created <DateTime date={track.createdAt} mode="date" />
               </p>
             </div>
-            <Button variant="outline" asChild><Link href={`/projects/${projectId}/tracks/${trackId}/lyrics`}>Lyrics</Link></Button>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label="Track actions">
@@ -640,7 +639,7 @@ export default function TrackDetailPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)] xl:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_minmax(15rem,20rem)]">
           <aside className="order-2 lg:order-1" aria-label="Version history">
             <Card>
               <CardHeader><CardTitle>Version history</CardTitle></CardHeader>
@@ -901,6 +900,9 @@ export default function TrackDetailPage() {
         )}
 
           </main>
+          <aside className="order-3 min-w-0 lg:col-start-2 xl:col-auto" aria-label="Lyrics">
+            <LyricsPreview trackId={trackId} projectId={projectId} />
+          </aside>
         </div>
 
         {/* Dialogs */}

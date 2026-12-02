@@ -38,6 +38,30 @@ import { BackButton } from "@/components/common/back-button";
 
 export default function Lyrics() {
   const params = useParams();
+  const trackId = params.trackId as string;
+  const { data: session } = authClient.useSession();
+  const token = session?.session.token;
+  const [provider, setProvider] = useState<HocuspocusProvider | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    const nextProvider = new HocuspocusProvider({
+      url: `${getWebSocketUrl()}/ws`,
+      name: trackId,
+      token,
+    });
+    // The provider is an external resource whose lifetime follows this effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setProvider(nextProvider);
+    return () => nextProvider.destroy();
+  }, [trackId, token]);
+
+  if (!provider) return <LoadingSpinner />;
+  return <LyricsEditor key={trackId} provider={provider} />;
+}
+
+function LyricsEditor({ provider }: { provider: HocuspocusProvider }) {
+  const params = useParams();
   const [commentIdParam, setCommentIdParam] = useQueryState("c");
   const trackId = params.trackId as string;
   const projectId = params.id as string;
@@ -59,16 +83,6 @@ export default function Lyrics() {
   const [hoveredCommentId, setHoveredCommentId] = useState<string | null>(null);
   const [hoveredElement, setHoveredElement] = useState<HTMLElement | null>(
     null
-  );
-
-  const provider = useMemo(
-    () =>
-      new HocuspocusProvider({
-        url: `${getWebSocketUrl()}/ws`,
-        name: trackId,
-        token: session?.session.token,
-      }),
-    [trackId, session?.session.token]
   );
 
   const handleCommentActivated = useCallback((commentId: string | null) => {
@@ -127,7 +141,7 @@ export default function Lyrics() {
       extensions,
       content: "",
     },
-    []
+    [provider]
   );
 
   const scrollToComment = useCallback((commentId: string) => {
