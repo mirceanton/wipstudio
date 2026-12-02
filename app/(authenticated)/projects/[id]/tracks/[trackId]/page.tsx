@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryState, parseAsInteger } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { Pencil } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -594,9 +595,10 @@ export default function TrackDetailPage() {
 
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-4 gap-3 sm:gap-4">
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-bold mb-2 uppercase tracking-tighter">
-                {track.name}
-              </h1>
+              <div className="flex items-center gap-2 mb-2">
+                <h1 className="min-w-0 break-words text-2xl sm:text-3xl font-bold uppercase tracking-tighter">{track.name}</h1>
+                <Button variant="ghost" size="icon-sm" onClick={() => setIsEditDialogOpen(true)} aria-label="Rename track"><Pencil aria-hidden="true" /></Button>
+              </div>
               <p className="text-muted-foreground text-xs font-medium uppercase tracking-tight">
                 Created <DateTime date={track.createdAt} mode="date" />
               </p>
@@ -606,13 +608,6 @@ export default function TrackDetailPage() {
                 <Link href={`/projects/${projectId}/tracks/${trackId}/lyrics`}>
                   Lyrics
                 </Link>
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setIsEditDialogOpen(true)}
-                className="text-xs sm:text-sm"
-              >
-                Rename
               </Button>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
