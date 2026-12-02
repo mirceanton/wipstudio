@@ -173,6 +173,7 @@ export async function PATCH(
       .update(track)
       .set({
         name: validatedData.name,
+        status: validatedData.status,
       })
       .where(eq(track.id, trackId))
       .returning();

@@ -40,6 +40,7 @@ import {
   FullScreenDropzone,
   FullScreenDropzoneRef,
 } from "@/components/common/full-screen-dropzone";
+import { TRACK_STATUSES, type TrackStatus } from "@/lib/track-status";
 import { useUIStore } from "@/stores/uiStore";
 
 const SORT_OPTIONS = [
@@ -59,6 +60,8 @@ export default function ProjectDetailPage() {
   const dropzoneRef = useRef<FullScreenDropzoneRef>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
+  const [view, setView] = useState<"list" | "board">("list");
+  const [statusFilter, setStatusFilter] = useState<"all" | TrackStatus>("all");
   const [sortValue, setSortValue] = useState("lastVersionAt:desc");
   const [sortBy, sortOrder] = sortValue.split(":") as [TrackSortBy, SortOrder];
 
@@ -73,16 +76,35 @@ export default function ProjectDetailPage() {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useTracks(projectId, {
     sortBy,
     sortOrder,
     limit: TRACKS_PER_PAGE,
+    status: statusFilter === "all" ? undefined : statusFilter,
   });
   const { data: members } = useMembers(projectId);
   const leaveProjectMutation = useLeaveProject();
 
   // Flatten all pages into a single array of tracks
   const tracks = tracksData?.pages.flatMap((page) => page.data) ?? [];
+
+  // Load all pages for the board so its columns represent the entire project.
+  useEffect(() => {
+    if (
+      view === "board" &&
+      hasNextPage &&
+      !isFetchingNextPage &&
+      !isFetchNextPageError
+    )
+      fetchNextPage();
+  }, [
+    view,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  ]);
 
   // Intersection Observer for infinite scroll
   const handleObserver = useCallback(
@@ -108,8 +130,7 @@ export default function ProjectDetailPage() {
     return () => observer.disconnect();
   }, [handleObserver]);
 
-  const [isMembersDialogOpen, setIsMembersDialogOpen] =
-    useState(false);
+  const [isMembersDialogOpen, setIsMembersDialogOpen] = useState(false);
   const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { isTrackUploadDialogOpen, setTrackUploadDialogOpen } = useUIStore();
@@ -178,6 +199,44 @@ export default function ProjectDetailPage() {
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3">
           <h2 className="text-xl sm:text-2xl font-semibold">Tracks</h2>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+            <Select
+              value={view}
+              onValueChange={(value) => setView(value as "list" | "board")}
+            >
+              <SelectTrigger
+                aria-label="Track view"
+                size="sm"
+                className="w-full sm:w-32 py-5 border-foreground"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="list">List</SelectItem>
+                <SelectItem value="board">Board</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={statusFilter}
+              onValueChange={(value) =>
+                setStatusFilter(value as "all" | TrackStatus)
+              }
+            >
+              <SelectTrigger
+                aria-label="Filter by status"
+                size="sm"
+                className="w-full sm:w-40 py-5 border-foreground"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {TRACK_STATUSES.map((status) => (
+                  <SelectItem key={status.value} value={status.value}>
+                    {status.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Select value={sortValue} onValueChange={setSortValue}>
               <SelectTrigger
                 size="sm"
@@ -203,18 +262,66 @@ export default function ProjectDetailPage() {
           <LoadingSpinner />
         ) : tracks && tracks.length > 0 ? (
           <>
-            <TrackList
-              tracks={tracks}
-              projectId={projectId}
-              projectName={project?.name || ""}
-            />
+            {view === "list" ? (
+              <TrackList
+                tracks={tracks}
+                projectId={projectId}
+                projectName={project.name}
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {TRACK_STATUSES.filter(
+                  (status) =>
+                    statusFilter === "all" || status.value === statusFilter
+                ).map((status) => {
+                  const columnTracks = tracks.filter(
+                    (track) => track.status === status.value
+                  );
+                  return (
+                    <section
+                      key={status.value}
+                      aria-label={status.label}
+                      className="bg-muted/40 p-3 min-w-0"
+                    >
+                      <h3 className="font-semibold mb-3">
+                        {status.label}{" "}
+                        <span className="text-muted-foreground">
+                          ({columnTracks.length})
+                        </span>
+                      </h3>
+                      {columnTracks.length ? (
+                        <TrackList
+                          tracks={columnTracks}
+                          projectId={projectId}
+                          projectName={project.name}
+                          compact
+                        />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          No tracks
+                        </p>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
             {/* Infinite scroll trigger */}
             <div ref={loadMoreRef} className="py-4 flex justify-center">
               {isFetchingNextPage && <LoadingSpinner />}
+              {isFetchNextPageError && (
+                <Button variant="outline" onClick={() => fetchNextPage()}>
+                  Retry loading tracks
+                </Button>
+              )}
             </div>
           </>
-        ) : (
+        ) : statusFilter === "all" ? (
           <TrackEmptyState />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No tracks match this status.
+          </p>
         )}
 
         <TrackUploadDialog
@@ -245,9 +352,9 @@ export default function ProjectDetailPage() {
             <AlertDialogHeader>
               <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
               <AlertDialogDescription>
-                This action will remove you as a member from the project
-                &quot;{project.name}&quot;. You will lose access to all tracks
-                and versions unless you are invited back.
+                This action will remove you as a member from the project &quot;
+                {project.name}&quot;. You will lose access to all tracks and
+                versions unless you are invited back.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
