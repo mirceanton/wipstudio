@@ -6,6 +6,15 @@ for _ in range(60):
  except (OSError,urllib.error.HTTPError): time.sleep(1)
 class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*args,**kwargs): return None
+opener=urllib.request.build_opener(NoRedirect())
+try:
+ opener.open(base+'/',timeout=10)
+ raise AssertionError('root did not redirect')
+except urllib.error.HTTPError as error:
+ assert error.code in (302,303,307,308) and error.headers['Location'].endswith('/auth/sign-in'), (error.code,error.headers.get('Location'))
+with urllib.request.urlopen(base+'/auth/sign-in',timeout=10) as response:
+ assert b'Redirecting to single sign-on' in response.read()
+print('automatic sign-in entry verified')
 for code in ['denied','allowed']:
  op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),NoRedirect())
  data=json.dumps({'providerId':'keycloak','callbackURL':base+'/projects'}).encode()
