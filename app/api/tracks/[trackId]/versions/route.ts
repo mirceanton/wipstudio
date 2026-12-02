@@ -1,3 +1,4 @@
+import { isProjectObjectKey } from "@/lib/storage/object-key";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { headers } from "next/headers";
@@ -171,6 +172,9 @@ export async function POST(
 
     const body = await request.json();
     const validatedData = createTrackVersionSchema.parse(body);
+    if (!isProjectObjectKey(trackRecord[0].project.id, validatedData.audioUrl)) {
+      return NextResponse.json({ error: "Invalid object key" }, { status: 403 });
+    }
     let detectedAudioFormat: string | undefined;
 
     // SECURITY: Validate actual file content by checking magic bytes

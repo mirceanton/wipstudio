@@ -1,3 +1,4 @@
+import { isProjectObjectKey } from "@/lib/storage/object-key";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { headers } from "next/headers";
@@ -28,6 +29,10 @@ export async function POST(request: NextRequest) {
 
     if (!hasAccess) {
       return NextResponse.json({ error: "Project not found or access denied." }, { status: 404 });
+    }
+
+    if (!isProjectObjectKey(validatedData.projectId, validatedData.objectKey)) {
+      return NextResponse.json({ error: "Invalid object key" }, { status: 403 });
     }
 
     // Complete the multipart upload
