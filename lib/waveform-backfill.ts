@@ -1,5 +1,7 @@
-import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/db";
+import { Pool } from "pg";
+import { getDatabaseConfig } from "@/lib/config";
 import { trackVersion } from "@/lib/db/schema";
 import {
   extractWaveformCacheFromS3Object,
@@ -15,8 +17,10 @@ export async function backfillMissingWaveformData(options?: {
 }) {
   const batchSize = options?.batchSize ?? DEFAULT_BATCH_SIZE;
   console.log("Starting waveform backfill...");
-  const lockResult = await db.execute<{ locked: boolean }>(
-    sql`SELECT pg_try_advisory_lock(${WAVEFORM_BACKFILL_LOCK_ID}) AS locked`
+  const lockPool = new Pool({ connectionString: getDatabaseConfig().url, max: 1 });
+  const lockClient = await lockPool.connect();
+  const lockResult = await lockClient.query<{ locked: boolean }>(
+    "SELECT pg_try_advisory_lock($1) AS locked", [WAVEFORM_BACKFILL_LOCK_ID]
   );
   const hasLock = lockResult.rows[0]?.locked === true;
 
@@ -24,12 +28,15 @@ export async function backfillMissingWaveformData(options?: {
     console.log(
       "Skipping waveform backfill because another instance already holds the advisory lock."
     );
+    lockClient.release();
+    await lockPool.end();
     return;
   }
 
   let success = 0;
   let skipped = 0;
   let failed = 0;
+  const attemptedIds: string[] = [];
 
   try {
     while (true) {
@@ -47,7 +54,8 @@ export async function backfillMissingWaveformData(options?: {
             ),
             options?.versionId
               ? eq(trackVersion.id, options.versionId)
-              : sql`true`
+              : sql`true`,
+            attemptedIds.length ? notInArray(trackVersion.id, attemptedIds) : sql`true`
           )
         )
         .orderBy(asc(trackVersion.createdAt))
@@ -58,6 +66,7 @@ export async function backfillMissingWaveformData(options?: {
       }
 
       for (const version of versions) {
+        attemptedIds.push(version.id);
         try {
           const waveformCache = await extractWaveformCacheFromS3Object(
             version.audioUrl
@@ -108,8 +117,11 @@ export async function backfillMissingWaveformData(options?: {
       throw new Error("Waveform backfill completed with failures");
     }
   } finally {
-    await db.execute(
-      sql`SELECT pg_advisory_unlock(${WAVEFORM_BACKFILL_LOCK_ID})`
-    );
+    try {
+      await lockClient.query("SELECT pg_advisory_unlock($1)", [WAVEFORM_BACKFILL_LOCK_ID]);
+    } finally {
+      lockClient.release();
+      await lockPool.end();
+    }
   }
 }

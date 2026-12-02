@@ -40,7 +40,9 @@ Self-hosted alternative to [Highnote](https://highnote.fm), [Boombox](https://bo
    docker compose up -d
    ```
 
-   This starts WIPStudio, PostgreSQL, RustFS (S3 storage), and Caddy (reverse proxy).
+   This starts WIPStudio, PostgreSQL, RustFS (S3 storage), and Caddy (reverse proxy). The migration container runs to completion before the application starts. Set `WIPSTUDIO_IMAGE` to the image containing the migration command when using a custom build.
+
+For Kubernetes or manual deployments, run `bun scripts/migrate.ts` with `DATABASE_URL` set before starting the application. The command holds a PostgreSQL advisory lock while applying migrations. A failed migration exits unsuccessfully and must block the application rollout. Web startup no longer runs migrations or waveform backfills.
 
 ## Configuration
 
@@ -123,3 +125,5 @@ All configuration is done via environment variables in `.env`.
 ## License
 
 This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
+
+Waveform data can be backfilled separately with `bun run backfill:waveform-peaks` after configuring PostgreSQL and S3. Failed files are reported and can be retried on a later run.
