@@ -1,4 +1,6 @@
 export async function register() {
-  const { ensureBucketExists } = await import("./lib/storage/s3");
-  await ensureBucketExists();
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { ensureBucketExists } = await import("./lib/storage/s3");
+    await ensureBucketExists();
+  }
 }
