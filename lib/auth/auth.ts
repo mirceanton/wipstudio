@@ -1,3 +1,4 @@
+import { getGroupRestrictedUserInfo } from "@/lib/auth/oidc-group";
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -101,6 +102,13 @@ export const auth = betterAuth({
                 redirectURI: getOpenIDConfig().redirectUri,
                 discoveryUrl: getOpenIDConfig().discoveryUrl,
                 scopes: getOpenIDConfig().scopes,
+                ...(process.env.OPENID_REQUIRED_GROUP
+                  ? { getUserInfo: (tokens) => getGroupRestrictedUserInfo(
+                      tokens.accessToken,
+                      process.env.OPENID_USERINFO_URL || "",
+                      process.env.OPENID_REQUIRED_GROUP || "",
+                    ) }
+                  : {}),
               },
             ],
           }),

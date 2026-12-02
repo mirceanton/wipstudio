@@ -48,3 +48,29 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" || true; cat /tmp/wipstudio-ci.log' EXIT
           python3 tests/integration/filesystem.py
+      - name: Test OIDC group admission
+        env:
+          STORAGE_BACKEND: filesystem
+          STORAGE_PATH: /tmp/wipstudio-ci-oidc
+          BETTER_AUTH_SECRET: ci-only-secret-0123456789-0123456789
+          WEB_URL: http://127.0.0.1:39774
+          EMAIL_ENABLED: "false"
+          DISABLE_EMAIL_PASSWORD_AUTH: "true"
+          OPENID_ENABLED: "true"
+          OPENID_ID: keycloak
+          OPENID_CLIENT_ID: test-client
+          OPENID_CLIENT_SECRET: test-secret
+          OPENID_REDIRECT_URI: http://127.0.0.1:39774/api/auth/oauth2/callback/keycloak
+          OPENID_DISCOVERY_URL: http://127.0.0.1:39773/.well-known/openid-configuration
+          OPENID_USERINFO_URL: http://127.0.0.1:39773/userinfo
+          OPENID_REQUIRED_GROUP: wipstudio
+          OPENID_SCOPES: openid profile email
+          PORT: "39774"
+          HOSTNAME: 127.0.0.1
+        run: |
+          python3 tests/integration/oidc-provider.py > /tmp/oidc-provider.log 2>&1 &
+          provider_pid=$!
+          bun .next/standalone/server.js > /tmp/wipstudio-oidc.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" "$provider_pid" || true; cat /tmp/wipstudio-oidc.log' EXIT
+          python3 tests/integration/oidc-group.py
