@@ -57,6 +57,7 @@ jobs:
           EMAIL_ENABLED: "false"
           DISABLE_EMAIL_PASSWORD_AUTH: "true"
           OPENID_ENABLED: "true"
+          OPENID_AUTO_REDIRECT: "true"
           OPENID_ID: keycloak
           OPENID_CLIENT_ID: test-client
           OPENID_CLIENT_SECRET: test-secret

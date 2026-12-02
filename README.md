@@ -133,3 +133,5 @@ Filesystem storage is available with `STORAGE_BACKEND=filesystem` and an absolut
 Server-side waveform generation skips files larger than `MAX_WAVEFORM_INPUT_BYTES` (default 16 MiB) to limit input buffering. The upload still succeeds; waveform metadata may be unavailable for larger files. This limit does not bound decoded audio size.
 
 Set `OPENID_REQUIRED_GROUP` and `OPENID_USERINFO_URL` together to require exact group membership at OIDC sign-in. The provider must include a `groups` array in its authenticated UserInfo response. Missing claims or UserInfo failures deny sign-in. Disable email/password authentication separately for OIDC-only access. Existing app sessions are not immediately revoked when group membership changes.
+
+Set `OPENID_AUTO_REDIRECT=true` to send unauthenticated visitors directly to the configured OIDC provider. It defaults to off and requires a complete OIDC configuration. Failed sign-ins return to the sign-in page instead of retrying automatically.
