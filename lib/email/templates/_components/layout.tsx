@@ -1,3 +1,4 @@
+import { getBranding } from "@/lib/branding";
 import {
   Html,
   Head,
@@ -21,7 +22,7 @@ export function EmailLayout({ children }: EmailLayoutProps) {
       <Body style={main}>
         <Container style={container}>
           <Section style={header}>
-            <Text style={headerText}>WIPStudio</Text>
+            <Text style={headerText}>{getBranding().name}</Text>
           </Section>
           <Hr style={headerBorder} />
           {children}
@@ -30,7 +31,7 @@ export function EmailLayout({ children }: EmailLayoutProps) {
             <Text style={footerText}>AUDIO COLLABORATION WORKSPACE</Text>
             <Text style={footerSubtext}>
               You&apos;re receiving this email because you&apos;re a member of a
-              WIPStudio project.
+              {getBranding().name} project.
             </Text>
           </Section>
         </Container>

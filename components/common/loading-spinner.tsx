@@ -1,3 +1,6 @@
+"use client";
+
+import { useBranding } from "@/components/common/branding-provider";
 import { cn } from "@/lib/utils";
 
 interface LoadingSpinnerProps {
@@ -21,9 +24,11 @@ interface LoadingSpinnerProps {
 
 export function LoadingSpinner({
   size = "lg",
-  text = "WIPStudio",
+  text,
   className,
 }: LoadingSpinnerProps) {
+  const { name } = useBranding();
+  text ??= name;
   // Size-specific styles
   const sizeClasses = {
     xs: "size-4",

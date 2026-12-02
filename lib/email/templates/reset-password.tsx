@@ -1,3 +1,4 @@
+import { getBranding } from "@/lib/branding";
 import { Section, Text } from "@react-email/components";
 import { EmailLayout } from "./_components/layout";
 import { EmailButton } from "./_components/button";
@@ -13,7 +14,7 @@ export function ResetPasswordEmail({ resetUrl }: ResetPasswordEmailProps) {
         <Text style={label}>PASSWORD RESET</Text>
         <Text style={heading}>Reset your password</Text>
         <Text style={paragraph}>
-          You recently requested to reset your password for your WIPStudio
+          You recently requested to reset your password for your {getBranding().name}
           account. Click the button below to reset it.
         </Text>
         <Section style={buttonContainer}>
