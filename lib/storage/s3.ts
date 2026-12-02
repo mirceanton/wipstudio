@@ -191,7 +191,9 @@ export async function getFileHeader(
 
 // Download a complete file from S3
 export async function getS3FileBuffer(objectKey: string): Promise<Buffer> {
-  if (filesystemEnabled()) return filesystemRead(objectKey);
+  const limit = Number(process.env.MAX_WAVEFORM_INPUT_BYTES || 16777216);
+  if (!Number.isSafeInteger(limit) || limit <= 0) throw new Error("Invalid MAX_WAVEFORM_INPUT_BYTES");
+  if (filesystemEnabled()) return filesystemRead(objectKey, limit);
   const config = getS3Config();
   const command = new GetObjectCommand({
     Bucket: config.bucket,
@@ -205,7 +207,10 @@ export async function getS3FileBuffer(objectKey: string): Promise<Buffer> {
   }
 
   const chunks: Uint8Array[] = [];
+  let total = 0;
   for await (const chunk of response.Body as any) {
+    total += chunk.length;
+    if (total > limit) throw new Error("Audio exceeds waveform input limit");
     chunks.push(chunk);
   }
 

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { constants } from "node:fs";
-import { access, mkdir, open, readFile, unlink } from "node:fs/promises";
+import { access, mkdir, open, unlink } from "node:fs/promises";
 import path from "node:path";
 import { isProjectObjectKey } from "./object-key";
 
@@ -25,8 +25,20 @@ export async function checkFilesystem(): Promise<void> {
   await access(root, constants.R_OK | constants.W_OK);
 }
 
-export async function filesystemRead(key: string): Promise<Buffer> {
-  return readFile(filesystemPath(key));
+export async function filesystemRead(key: string, maxBytes: number): Promise<Buffer> {
+  const handle = await open(filesystemPath(key), "r");
+  try {
+    const info = await handle.stat();
+    if (info.size > maxBytes) throw new Error("Audio exceeds waveform input limit");
+    const result = Buffer.alloc(info.size);
+    let offset = 0;
+    while (offset < result.length) {
+      const { bytesRead } = await handle.read(result, offset, result.length - offset, offset);
+      if (!bytesRead) break;
+      offset += bytesRead;
+    }
+    return result.subarray(0, offset);
+  } finally { await handle.close(); }
 }
 
 export async function filesystemHeader(key: string, length: number): Promise<Buffer> {
