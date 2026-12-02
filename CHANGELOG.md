@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.11.0-fork.1](https://github.com/mirceanton/wipstudio/compare/v0.10.4-fork.1...v0.11.0-fork.1) (2026-12-02)
+
+### Features
+
+* Add track statuses, filtering, and a board view.
+* Attach labeled stems to individual track versions.
+* Show version history and live lyrics alongside the main mix and comments.
+* Add a rename icon and a track actions menu for downloads and deletion.
+* Configure the instance name and logo at runtime.
+
+### Deployment notes
+
+* Run database migrations before starting the updated application.
+* Stem uploads require a `BETTER_AUTH_SECRET` of at least 32 characters and use a single PUT subject to storage limits.
+* Restart the app container after changing branding environment variables.
+
 ## [0.10.0](https://github.com/pruizlezcano/wipstudio/compare/v0.9.0...v0.10.0) (2026-07-15)
 
 
