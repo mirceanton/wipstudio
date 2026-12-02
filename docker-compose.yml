@@ -12,20 +12,31 @@ services:
       - wipstudio
       - rustfs
 
+  migrate:
+    image: ${WIPSTUDIO_IMAGE:-ghcr.io/mirceanton/wipstudio:latest}
+    command: ["bun", "scripts/migrate.ts"]
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
   wipstudio:
-    image: ghcr.io/pruizlezcano/wipstudio:latest
+    image: ${WIPSTUDIO_IMAGE:-ghcr.io/mirceanton/wipstudio:latest}
     container_name: wipstudio-app
     restart: unless-stopped
     env_file:
       - .env
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       rustfs:
         condition: service_healthy
 
   websocket:
-    image: ghcr.io/pruizlezcano/wipstudio:latest
+    image: ${WIPSTUDIO_IMAGE:-ghcr.io/mirceanton/wipstudio:latest}
     container_name: wipstudio-websocket
     restart: unless-stopped
     command: ["bun", "run", "websocket"]
