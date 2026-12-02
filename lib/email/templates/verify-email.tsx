@@ -1,3 +1,4 @@
+import { getBranding } from "@/lib/branding";
 import { Section, Text } from "@react-email/components";
 import { EmailLayout } from "./_components/layout";
 import { EmailButton } from "./_components/button";
@@ -13,7 +14,7 @@ export function VerifyEmail({ verifyUrl }: VerifyEmailProps) {
         <Text style={label}>EMAIL VERIFICATION</Text>
         <Text style={heading}>Verify your email address</Text>
         <Text style={paragraph}>
-          Thanks for signing up for WIPStudio! Please verify your email address
+          Thanks for signing up for {getBranding().name}! Please verify your email address
           by clicking the button below.
         </Text>
         <Section style={buttonContainer}>

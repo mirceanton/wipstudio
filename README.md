@@ -53,6 +53,10 @@ All configuration is done via environment variables in `.env`.
 | Variable   | Description                      |
 | ---------- | -------------------------------- |
 | `WEB_URL`  | Public URL of your application   |
+| `APP_NAME` | Instance display name (default: `WIPStudio`) |
+| `APP_LOGO_URL` | Logo image URL or same-origin path (default: built-in logo) |
+
+Branding is read when the application starts; change the environment and restart the app container to update it without rebuilding the image. Logo URLs must use HTTP(S) or a same-origin path such as `/logo.png`. Browsers must be able to access the image. Invalid or unavailable logos fall back to the built-in logo.
 
 ### Reverse Proxy (Caddy)
 

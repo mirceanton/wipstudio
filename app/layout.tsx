@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { getBranding } from "@/lib/branding";
+import { BrandingProvider } from "@/components/common/branding-provider";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { PublicEnv } from "./public-env";
@@ -16,16 +19,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "WIPStudio",
-  description: "Audio collaboration workspace",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  return { title: getBranding().name, description: "Audio collaboration workspace" };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
+  const branding = getBranding();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -35,11 +40,13 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased pb-14 sm:pb-16`}
       >
         <PublicEnv />
-        <Providers>
-          {children}
-          <GlobalPlayer />
-          <Toaster />
-        </Providers>
+        <BrandingProvider branding={branding}>
+          <Providers>
+            {children}
+            <GlobalPlayer />
+            <Toaster />
+          </Providers>
+        </BrandingProvider>
       </body>
     </html>
   );
