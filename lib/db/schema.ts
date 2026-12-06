@@ -86,8 +86,7 @@ export const project = pgTable("project", {
   artwork: text("artwork"),
   artworkDominantColor: text("artwork_dominant_color"),
   ownerId: text("owner_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
+    .references(() => user.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()

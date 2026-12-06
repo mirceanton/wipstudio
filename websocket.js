@@ -2,8 +2,8 @@ import { Server } from "@hocuspocus/server";
 import { Database } from "@hocuspocus/extension-database";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import { track, session, project, projectMember } from "./lib/db/schema.js";
-import { eq, and } from "drizzle-orm";
+import { track, session, project } from "./lib/db/schema.js";
+import { eq } from "drizzle-orm";
 import "dotenv/config";
 
 const { Pool } = pg;
@@ -120,7 +120,6 @@ const server = new Server({
       const trackResult = await db
         .select({
           projectId: track.projectId,
-          projectOwnerId: project.ownerId,
         })
         .from(track)
         .innerJoin(project, eq(track.projectId, project.id))
@@ -130,31 +129,6 @@ const server = new Server({
       if (trackResult.length === 0) {
         console.error(`[Hocuspocus] Track not found: ${trackId}`);
         throw new Error("Track not found");
-      }
-
-      const { projectId, projectOwnerId } = trackResult[0];
-
-      // Check if user is owner or collaborator
-      const isOwner = projectOwnerId === userSession.userId;
-
-      const collaboratorResult = await db
-        .select()
-        .from(projectMember)
-        .where(
-          and(
-            eq(projectMember.projectId, projectId),
-            eq(projectMember.userId, userSession.userId)
-          )
-        )
-        .limit(1);
-
-      const isCollaborator = collaboratorResult.length > 0;
-
-      if (!isOwner && !isCollaborator) {
-        console.error(
-          `[Hocuspocus] User ${userSession.userId} has no access to track ${trackId}`
-        );
-        throw new Error("Access denied");
       }
 
       console.log(

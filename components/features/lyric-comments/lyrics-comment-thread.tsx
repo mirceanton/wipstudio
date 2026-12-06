@@ -61,7 +61,7 @@ export function LyricsCommentThread({
 
   // Get current user session
   const { data: session } = authClient.useSession();
-  const isCommentAuthor = session?.user?.id === comment.userId;
+  const canEditComment = !!session?.user;
 
   const handleReply = async (e: React.SubmitEvent) => {
     e.preventDefault();
@@ -212,7 +212,7 @@ export function LyricsCommentThread({
                 >
                   Reply
                 </button>
-                {isCommentAuthor && (
+                {canEditComment && (
                   <button
                     onClick={() => setIsEditing(true)}
                     className="text-xs text-foreground"

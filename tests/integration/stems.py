@@ -78,7 +78,7 @@ wrong_version = f"/api/tracks/{tid}/versions/{other_vid}/stems"
 for path in [wrong_track, wrong_version]:
     assert request(owner, "GET", path)[0] == 404
     assert request(owner, "POST", path, {"action": "initiate", "fileName": "test.wav", "fileType": "audio/wav"})[0] == 404
-for op in [outsider, anonymous]:
+for op in [anonymous]:
     assert request(op, "GET", stems)[0] in (401, 404)
     assert request(op, "POST", stems, {"action": "initiate", "fileName": "test.wav", "fileType": "audio/wav"})[0] in (401, 404)
 
@@ -93,7 +93,7 @@ def initiate_and_upload(content):
 invalid = initiate_and_upload(b"this is not audio")
 assert request(owner, "POST", stems, invalid)[0] == 400
 valid = initiate_and_upload(b"RIFF" + b"\0" * 4 + b"WAVE" + b"\0" * 100)
-assert request(outsider, "POST", stems, valid)[0] in (401, 404)
+assert request(outsider, "POST", stems, valid)[0] == 403  # Upload tickets are bound to their creator.
 assert request(owner, "POST", wrong_track, valid)[0] == 404
 assert request(owner, "POST", wrong_version, valid)[0] == 404
 created = expect_json(owner, "POST", stems, valid)
@@ -102,10 +102,9 @@ listed = expect_json(owner, "GET", stems)
 assert len(listed) == 1 and listed[0]["id"] == created["id"] and listed[0]["label"] == "Drums"
 download = listed[0]["downloadUrl"]
 assert request(owner, "GET", download)[0] == 200
-assert request(outsider, "GET", download)[0] in (401, 404)
+assert request(outsider, "GET", download)[0] == 200
 assert request(owner, "DELETE", wrong_version + "/" + created["id"])[0] == 404
-assert request(outsider, "DELETE", stems + "/" + created["id"])[0] in (401, 404)
-assert request(owner, "DELETE", stems + "/" + created["id"])[0] == 200
+assert request(outsider, "DELETE", stems + "/" + created["id"])[0] == 200
 assert request(owner, "GET", download)[0] == 404
 assert expect_json(owner, "GET", stems) == []
 # Deleting a track must remove its stems as well as their records.
@@ -115,9 +114,7 @@ download = expect_json(owner, "GET", stems)[0]["downloadUrl"]
 assert request(owner, "DELETE", f"/api/tracks/{tid}")[0] == 200
 assert request(owner, "GET", download)[0] == 404
 assert request(owner, "GET", stems)[0] == 404
-# Membership grants the same stem access as other project work.
-invitation = expect_json(owner, "POST", f"/api/projects/{pid}/invitations", {})
-expect_json(outsider, "POST", f'/api/invitations/{invitation["token"]}/accept')
+# Every signed-in user has the same stem access.
 tid, vid = other_tid, other_vid
 stems = f"/api/tracks/{tid}/versions/{vid}/stems"
 valid = initiate_and_upload(b"RIFF" + b"\0" * 4 + b"WAVE" + b"\0" * 100)

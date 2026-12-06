@@ -53,16 +53,6 @@ export async function PATCH(
       return NextResponse.json({ error: "Comment not found" }, { status: 404 });
     }
 
-    // Verify user owns the comment
-    if (session.user.id !== commentRecord[0].userId) {
-      return NextResponse.json(
-        {
-          error: "Only the comment owner can update the comment.",
-        },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const validatedData = updateLyricsCommentSchema.parse(body);
 
@@ -125,7 +115,7 @@ export async function DELETE(
     }
 
     // Check if user has access to the project (owner or member)
-    const { isOwner } = await checkProjectAccess(
+    const { hasAccess } = await checkProjectAccess(
       trackRecord[0].project.id,
       session.user.id
     );
@@ -143,9 +133,9 @@ export async function DELETE(
       return NextResponse.json({ error: "Comment not found" }, { status: 404 });
     }
 
-    if (!isOwner && session.user.id !== commentRecord[0].userId) {
+    if (!hasAccess) {
       return NextResponse.json(
-        { error: "Track not found or access denied. Only owners can delete." },
+        { error: "Track not found or access denied." },
         { status: 404 }
       );
     }

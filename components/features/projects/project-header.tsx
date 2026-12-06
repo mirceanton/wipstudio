@@ -10,19 +10,11 @@ interface ProjectHeaderProps {
     artwork?: string | null;
     artworkDominantColor?: string | null;
   };
-  membersCount: number;
-  isOwner?: boolean;
-  onShowMembers: () => void;
-  onLeaveProject?: () => void;
   onEditProject?: () => void;
 }
 
 export function ProjectHeader({
   project,
-  membersCount,
-  isOwner,
-  onShowMembers,
-  onLeaveProject,
   onEditProject,
 }: ProjectHeaderProps) {
   return (
@@ -48,29 +40,13 @@ export function ProjectHeader({
           </div>
         </div>
         <div className="flex gap-2 shrink-0">
-          <Button
-            variant="outline"
-            onClick={onShowMembers}
-            className="text-xs sm:text-sm"
-          >
-            Members ({membersCount})
-          </Button>
-          {isOwner && onEditProject && (
+          {onEditProject && (
             <Button
               variant="outline"
               onClick={onEditProject}
               className="text-xs sm:text-sm"
             >
               Edit
-            </Button>
-          )}
-          {!isOwner && onLeaveProject && (
-            <Button
-              variant="outline"
-              onClick={onLeaveProject}
-              className="text-xs sm:text-sm text-destructive hover:text-destructive"
-            >
-              Leave Project
             </Button>
           )}
         </div>

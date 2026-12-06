@@ -48,6 +48,8 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" || true; cat /tmp/wipstudio-ci.log' EXIT
           python3 tests/integration/filesystem.py
+          python3 tests/integration/track-status.py
+          python3 tests/integration/stems.py
       - name: Test OIDC group admission
         env:
           STORAGE_BACKEND: filesystem
