@@ -7,7 +7,6 @@ import {
   trackVersion,
   track,
   project,
-  projectMember,
   user,
 } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
@@ -266,21 +265,10 @@ export async function POST(
         uploadedById: session.user.id,
       })
       .returning();
-
-    // Get all members (except the uploader) to notify
-    const members = await db
-      .select({ userId: projectMember.userId })
-      .from(projectMember)
-      .where(eq(projectMember.projectId, trackRecord[0].project.id));
-
-    const recipientIds = members
-      .map((c) => c.userId)
+    // Notify all other users, who share access to every project.
+    const recipients = await db.select({ userId: user.id }).from(user);
+    const recipientIds = recipients.map((recipient) => recipient.userId)
       .filter((userId) => userId !== session.user.id);
-
-    // Also notify the project owner if they're not the uploader
-    if (trackRecord[0].project.ownerId !== session.user.id) {
-      recipientIds.push(trackRecord[0].project.ownerId);
-    }
 
     // Send notifications
     if (recipientIds.length > 0) {

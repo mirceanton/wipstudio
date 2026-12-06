@@ -14,7 +14,7 @@ Self-hosted alternative to [Highnote](https://highnote.fm), [Boombox](https://bo
 - **Project Management** - Organize your music production work into projects
 - **Track Versioning** - Upload multiple versions of tracks, with optional labeled stems per version
 - **Time-stamped Comments** - Leave feedback at specific points in the audio with threaded replies
-- **Collaboration** - Invite team members via email or shareable links
+- **Collaboration** - All signed-in users share access to every project
 - **Notifications** - In-app and email notifications for new tracks, versions, and comments
 - **Authentication** - Email/password auth with optional OIDC/SSO support
 - **S3 Storage** - Store audio files in any S3-compatible storage (AWS S3, RustFS, etc.)
@@ -136,8 +136,10 @@ Filesystem storage is available with `STORAGE_BACKEND=filesystem` and an absolut
 
 Server-side waveform generation skips files larger than `MAX_WAVEFORM_INPUT_BYTES` (default 16 MiB) to limit input buffering. The upload still succeeds; waveform metadata may be unavailable for larger files. This limit does not bound decoded audio size.
 
+Every signed-in user can view, edit, and delete every project and its contents. Configure authentication accordingly; for Keycloak-only access, disable email/password authentication and restrict the OIDC group. Projects remain available if their creator account is deleted.
+
 Set `OPENID_REQUIRED_GROUP` and `OPENID_USERINFO_URL` together to require exact group membership at OIDC sign-in. The provider must include a `groups` array in its authenticated UserInfo response. Missing claims or UserInfo failures deny sign-in. Disable email/password authentication separately for OIDC-only access. Existing app sessions are not immediately revoked when group membership changes.
 
 Set `OPENID_AUTO_REDIRECT=true` to send unauthenticated visitors directly to the configured OIDC provider. It defaults to off and requires a complete OIDC configuration. Failed sign-ins return to the sign-in page instead of retrying automatically.
 
-Stems are optional audio files attached to a specific track version. Project members can add, download, and delete them; they do not replace the version’s main mix or change its comments. Stem uploads use a single PUT and must finish within 15 minutes; S3 single-upload limits and the filesystem `MAX_UPLOAD_BYTES` limit apply. Configure `BETTER_AUTH_SECRET` with at least 32 characters for stem uploads. Run the migrations before starting the updated application.
+Stems are optional audio files attached to a specific track version. All signed-in users can add, download, and delete them; they do not replace the version’s main mix or change its comments. Stem uploads use a single PUT and must finish within 15 minutes; S3 single-upload limits and the filesystem `MAX_UPLOAD_BYTES` limit apply. Configure `BETTER_AUTH_SECRET` with at least 32 characters for stem uploads. Run the migrations before starting the updated application.

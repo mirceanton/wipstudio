@@ -44,10 +44,17 @@ jobs:
           PORT: "3000"
           HOSTNAME: 127.0.0.1
         run: |
-          bun .next/standalone/server.js > /tmp/wipstudio-ci.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" || true; cat /tmp/wipstudio-ci.log' EXIT
-          python3 tests/integration/filesystem.py
+          for test in filesystem track-status stems; do
+            bun .next/standalone/server.js > "/tmp/wipstudio-${test}.log" 2>&1 &
+            server_pid=$!
+            trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+            if ! python3 "tests/integration/${test}.py"; then
+              cat "/tmp/wipstudio-${test}.log"
+              exit 1
+            fi
+            kill "$server_pid"
+            wait "$server_pid" || true
+          done
       - name: Test OIDC group admission
         env:
           STORAGE_BACKEND: filesystem

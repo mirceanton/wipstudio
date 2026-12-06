@@ -78,13 +78,15 @@ for value, expected_id in [("done", first["id"]), ("in_progress", second["id"])]
     assert result["pagination"]["total"] == 1 and [t["id"] for t in result["data"]] == [expected_id]
 assert request(owner, "PATCH", f'/api/tracks/{first["id"]}', {"status": "invalid"})[0] == 400
 assert request(owner, "GET", f"/api/projects/{pid}/tracks?status=invalid")[0] == 400
-for opener in [outsider, anonymous]:
-    assert request(opener, "PATCH", f'/api/tracks/{first["id"]}', {"status": "todo"})[0] in (401, 404)
-    assert request(opener, "GET", f"/api/projects/{pid}/tracks?status=done")[0] in (401, 404)
-assert expect_json(owner, "GET", f'/api/tracks/{first["id"]}')["status"] == "done"
-invitation = expect_json(owner, "POST", f"/api/projects/{pid}/invitations", {})
-expect_json(outsider, "POST", f'/api/invitations/{invitation["token"]}/accept')
+assert any(p["id"] == pid for p in expect_json(outsider, "GET", "/api/projects?limit=100")["data"])
+assert expect_json(outsider, "GET", f"/api/projects/{pid}")["id"] == pid
+assert expect_json(outsider, "PATCH", f"/api/projects/{pid}", {"name": "Shared project"})["name"] == "Shared project"
+assert expect_json(outsider, "GET", f"/api/projects/{pid}/tracks?status=done")["pagination"]["total"] == 1
+assert request(anonymous, "GET", f"/api/projects/{pid}")[0] == 401
+assert request(anonymous, "PATCH", f'/api/tracks/{first["id"]}', {"status": "todo"})[0] == 401
 updated = expect_json(outsider, "PATCH", f'/api/tracks/{first["id"]}', {"status": "todo"})
 assert updated["status"] == "todo"
-assert expect_json(owner, "GET", f'/api/tracks/{first["id"]}')["status"] == "todo"
+assert expect_json(owner, "GET", f'/api/tracks/{first["id"]}') ["status"] == "todo"
+expect_json(outsider, "DELETE", f"/api/projects/{pid}")
+assert request(owner, "GET", f"/api/projects/{pid}")[0] == 404
 print("track status persistence, filtering and access passed")

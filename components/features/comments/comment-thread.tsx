@@ -55,7 +55,7 @@ export function CommentThread({
 
   // Get current user session
   const { data: session } = authClient.useSession();
-  const isCommentAuthor = session?.user?.id === comment.userId;
+  const canEditComment = !!session?.user;
 
   const handleReply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -218,7 +218,7 @@ export function CommentThread({
                 >
                   Reply
                 </button>
-                {isCommentAuthor && (
+                {canEditComment && (
                   <button
                     onClick={() => setIsEditing(true)}
                     className="text-xs text-foreground hover:text-muted-foreground dark:text-muted-foreground dark:hover:text-foreground"

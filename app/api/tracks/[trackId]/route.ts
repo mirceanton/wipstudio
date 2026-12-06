@@ -284,7 +284,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Track not found" }, { status: 404 });
     }
 
-    // Check if user is owner (only owners can delete tracks)
+    // Check access to the project
     const { hasAccess } = await checkProjectAccess(
       trackRecord[0].project.id,
       session.user.id

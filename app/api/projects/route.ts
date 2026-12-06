@@ -34,7 +34,7 @@ function withProjectFallbackArtwork<
   };
 }
 
-// GET /api/projects - List all projects for authenticated user (owned + collaborated)
+// GET /api/projects - List all projects for authenticated users
 export async function GET(request: NextRequest) {
   try {
     const session = await auth.api.getSession({
@@ -72,24 +72,9 @@ export async function GET(request: NextRequest) {
 
     const orderByClause = getOrderByClause();
 
-    // Get total count of owned projects
-    const ownedCountResult = await db
-      .select({ count: count() })
-      .from(project)
-      .where(eq(project.ownerId, session.user.id));
-    const ownedCount = ownedCountResult[0]?.count || 0;
+    const [{ count: total }] = await db.select({ count: count() }).from(project);
 
-    // Get total count of joined projects
-    const collaboratedCountResult = await db
-      .select({ count: count() })
-      .from(projectMember)
-      .where(eq(projectMember.userId, session.user.id));
-    const collaboratedCount = collaboratedCountResult[0]?.count || 0;
-
-    const total = ownedCount + collaboratedCount;
-
-    // Get owned projects
-    const ownedProjects = await db
+    const allProjects = await db
       .select({
         id: project.id,
         name: project.name,
@@ -106,33 +91,8 @@ export async function GET(request: NextRequest) {
       })
       .from(project)
       .leftJoin(user, eq(project.ownerId, user.id))
-      .where(eq(project.ownerId, session.user.id))
       .orderBy(orderByClause);
 
-    // Get joined projects
-    const collaboratedProjects = await db
-      .select({
-        id: project.id,
-        name: project.name,
-        description: project.description,
-        artwork: project.artwork,
-        artworkDominantColor: project.artworkDominantColor,
-        createdAt: project.createdAt,
-        updatedAt: project.updatedAt,
-        owner: {
-          userId: user.id,
-          name: user.name,
-          image: user.image,
-        },
-      })
-      .from(projectMember)
-      .innerJoin(project, eq(projectMember.projectId, project.id))
-      .leftJoin(user, eq(project.ownerId, user.id))
-      .where(eq(projectMember.userId, session.user.id))
-      .orderBy(orderByClause);
-
-    // Combine and sort in memory, then paginate
-    const allProjects = [...ownedProjects, ...collaboratedProjects];
 
     // Fetch lastVersionAt and members for all projects before sorting
     const projectsWithDetails = await Promise.all(
@@ -156,10 +116,7 @@ export async function GET(request: NextRequest) {
         ]);
 
         const allMembers = [
-          {
-            ...p.owner,
-            isOwner: true,
-          },
+          ...(p.owner ? [{ ...p.owner, isOwner: true }] : []),
           ...members.map((m) => ({
             ...m,
             isOwner: false,

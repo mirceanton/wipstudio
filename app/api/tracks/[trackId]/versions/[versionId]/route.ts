@@ -152,13 +152,13 @@ export async function DELETE(
       return NextResponse.json({ error: "Track not found" }, { status: 404 });
     }
 
-    // Check if user is owner of the project
-    const { isOwner } = await checkProjectAccess(
+    // Check access to the project
+    const { hasAccess } = await checkProjectAccess(
       trackRecord[0].project.id,
       session.user.id
     );
 
-    if (!isOwner) {
+    if (!hasAccess) {
       return NextResponse.json({ error: "Track not found or access denied." }, { status: 404 });
     }
 

@@ -8,7 +8,6 @@ import {
   track,
   project,
   user,
-  projectMember,
 } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { createCommentSchema } from "@/lib/validations/comment";
@@ -302,20 +301,10 @@ export async function POST(
         });
       }
     } else {
-      // This is a new comment - notify all members
-      const members = await db
-        .select({ userId: projectMember.userId })
-        .from(projectMember)
-        .where(eq(projectMember.projectId, versionRecord[0].project.id));
-
-      const recipientIds = members
-        .map((c) => c.userId)
+      // Notify all other users, who share access to every project.
+      const recipients = await db.select({ userId: user.id }).from(user);
+      const recipientIds = recipients.map((recipient) => recipient.userId)
         .filter((userId) => userId !== session.user.id);
-
-      // Also notify the project owner if they're not the commenter
-      if (versionRecord[0].project.ownerId !== session.user.id) {
-        recipientIds.push(versionRecord[0].project.ownerId);
-      }
 
       if (recipientIds.length > 0) {
         await createNotification({

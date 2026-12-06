@@ -70,7 +70,7 @@ export async function GET(
           image: user.image,
         })
         .from(user)
-        .where(eq(user.id, projectData.ownerId))
+        .where(eq(user.id, projectData.ownerId ?? ""))
         .limit(1),
       db
         .select({
@@ -92,12 +92,12 @@ export async function GET(
     const { ownerId: _ownerId, ...rest } = projectData;
 
     const allMembers = [
-      {
+      ...(projectData.ownerId ? [{
         userId: projectData.ownerId,
         name: ownerInfo?.name || "Unknown",
         image: ownerInfo?.image || null,
         isOwner: true,
-      },
+      }] : []),
       ...members.map((m) => ({
         ...m,
         isOwner: false,
@@ -119,7 +119,7 @@ export async function GET(
   }
 }
 
-// PATCH /api/projects/[id] - Update project (owners only)
+// PATCH /api/projects/[id] - Update project
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -139,10 +139,10 @@ export async function PATCH(
 
     const access = await checkProjectAccess(id, session.user.id);
 
-    if (!access.isOwner) {
+    if (!access.hasAccess) {
       return NextResponse.json(
         {
-          error: "Project not found or access denied. Only owners can update.",
+          error: "Project not found.",
         },
         { status: 404 }
       );
@@ -167,7 +167,7 @@ export async function PATCH(
           image: user.image,
         })
         .from(user)
-        .where(eq(user.id, projectData.ownerId))
+        .where(eq(user.id, projectData.ownerId ?? ""))
         .limit(1),
       db
         .select({
@@ -189,12 +189,12 @@ export async function PATCH(
     const { ownerId: _ownerId, ...rest } = projectData;
 
     const allMembers = [
-      {
+      ...(projectData.ownerId ? [{
         userId: projectData.ownerId,
         name: ownerInfo?.name || "Unknown",
         image: ownerInfo?.image || null,
         isOwner: true,
-      },
+      }] : []),
       ...members.map((m) => ({
         ...m,
         isOwner: false,
@@ -223,7 +223,7 @@ export async function PATCH(
   }
 }
 
-// DELETE /api/projects/[id] - Delete project (owner only)
+// DELETE /api/projects/[id] - Delete project
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -239,12 +239,12 @@ export async function DELETE(
 
     const { id } = await params;
 
-    const { isOwner } = await checkProjectAccess(id, session.user.id);
+    const { hasAccess } = await checkProjectAccess(id, session.user.id);
 
-    if (!isOwner) {
+    if (!hasAccess) {
       return NextResponse.json(
         {
-          error: "Project not found or access denied. Only owners can delete.",
+          error: "Project not found.",
         },
         { status: 404 }
       );

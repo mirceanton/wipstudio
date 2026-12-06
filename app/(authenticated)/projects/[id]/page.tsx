@@ -5,16 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/common/back-button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -27,7 +17,6 @@ import {
   type TrackSortBy,
   type SortOrder,
 } from "@/hooks/use-tracks";
-import { useMembers, useLeaveProject } from "@/hooks/use-members";
 import { LoadingSpinner } from "@/components/common/loading-spinner";
 import { ErrorState } from "@/components/common/error-state";
 import { ProjectHeader } from "@/components/features/projects/project-header";
@@ -35,7 +24,6 @@ import { ProjectEditDialog } from "@/components/features/projects/project-edit-d
 import { TrackList } from "@/components/features/tracks/track-list";
 import { TrackUploadDialog } from "@/components/features/tracks/track-upload-dialog";
 import { TrackEmptyState } from "@/components/features/tracks/track-empty-state";
-import { MembersDialog } from "@/components/features/collaboration/members-dialog";
 import {
   FullScreenDropzone,
   FullScreenDropzoneRef,
@@ -83,8 +71,6 @@ export default function ProjectDetailPage() {
     limit: TRACKS_PER_PAGE,
     status: statusFilter === "all" ? undefined : statusFilter,
   });
-  const { data: members } = useMembers(projectId);
-  const leaveProjectMutation = useLeaveProject();
 
   // Flatten all pages into a single array of tracks
   const tracks = tracksData?.pages.flatMap((page) => page.data) ?? [];
@@ -130,8 +116,6 @@ export default function ProjectDetailPage() {
     return () => observer.disconnect();
   }, [handleObserver]);
 
-  const [isMembersDialogOpen, setIsMembersDialogOpen] = useState(false);
-  const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { isTrackUploadDialogOpen, setTrackUploadDialogOpen } = useUIStore();
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
@@ -150,15 +134,6 @@ export default function ProjectDetailPage() {
 
   const handleUploadClick = () => {
     setTrackUploadDialogOpen(true);
-  };
-
-  const handleLeaveProject = async () => {
-    try {
-      await leaveProjectMutation.mutateAsync(projectId);
-      router.push("/projects");
-    } catch {
-      // Error handled by mutation toast
-    }
   };
 
   if (projectLoading) {
@@ -189,10 +164,6 @@ export default function ProjectDetailPage() {
         <BackButton href="/projects" label="Back to Projects" />
         <ProjectHeader
           project={project}
-          membersCount={members?.length || 0}
-          isOwner={project.isOwner}
-          onShowMembers={() => setIsMembersDialogOpen(true)}
-          onLeaveProject={() => setIsLeaveDialogOpen(true)}
           onEditProject={() => setIsEditDialogOpen(true)}
         />
 
@@ -338,44 +309,6 @@ export default function ProjectDetailPage() {
           onDeleted={() => router.push("/projects")}
         />
 
-        <MembersDialog
-          projectId={projectId}
-          open={isMembersDialogOpen}
-          onOpenChange={setIsMembersDialogOpen}
-        />
-
-        <AlertDialog
-          open={isLeaveDialogOpen}
-          onOpenChange={setIsLeaveDialogOpen}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This action will remove you as a member from the project &quot;
-                {project.name}&quot;. You will lose access to all tracks and
-                versions unless you are invited back.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={leaveProjectMutation.isPending}>
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleLeaveProject();
-                }}
-                disabled={leaveProjectMutation.isPending}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {leaveProjectMutation.isPending
-                  ? "Leaving..."
-                  : "Leave Project"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </div>
     </FullScreenDropzone>
   );

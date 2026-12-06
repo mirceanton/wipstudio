@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.11.0-fork.2](https://github.com/mirceanton/wipstudio/compare/v0.11.0-fork.1...v0.11.0-fork.2) (2026-12-06)
+
+### Features
+
+* Share every project and its contents with all authenticated users, including live lyrics and notifications.
+* Preserve shared projects when their creator's account is deleted.
+
+### Deployment notes
+
+* Run database migrations before starting the updated application.
+* Every authenticated user can view, edit, and delete all projects. Restrict access through your identity provider and disable other sign-in methods if needed.
+
 ## [0.11.0-fork.1](https://github.com/mirceanton/wipstudio/compare/v0.10.4-fork.1...v0.11.0-fork.1) (2026-12-02)
 
 ### Features
