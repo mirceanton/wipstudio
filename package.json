@@ -79,7 +79,7 @@
     "@types/pg": "^8.15.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "commit-and-tag-version": "^12.6.1",
+    "commit-and-tag-version": "^13.0.0",
     "concurrently": "^9.2.1",
     "drizzle-kit": "^0.31.7",
     "eslint": "^9",
