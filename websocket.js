@@ -1,4 +1,4 @@
-import { Server } from "@hocuspocus/server";
+import { Hocuspocus, Server } from "@hocuspocus/server";
 import { Database } from "@hocuspocus/extension-database";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -14,9 +14,9 @@ const pool = new Pool({
 });
 const db = drizzle(pool);
 
-const server = new Server({
-  port: process.env.WEBSOCKET_PORT || 3001,
+const port = Number(process.env.WEBSOCKET_PORT || 3001);
 
+const configuration = {
   extensions: [
     new Database({
       // Fetch lyrics from database when document is loaded
@@ -143,6 +143,48 @@ const server = new Server({
       throw error;
     }
   },
-});
+};
 
-server.listen();
+// Hocuspocus 4's built-in Server uses the Node-only crossws adapter, which
+// refuses to run under Bun. Drive the Hocuspocus core from Bun's native
+// WebSocket server instead so this service keeps running on Bun.
+if (typeof Bun !== "undefined") {
+  const hocuspocus = new Hocuspocus(configuration);
+
+  const server = Bun.serve({
+    port,
+    fetch(request, bunServer) {
+      if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {
+        if (bunServer.upgrade(request, { data: { request } })) {
+          return undefined;
+        }
+        return new Response("WebSocket upgrade failed", { status: 500 });
+      }
+      return new Response("Welcome to Hocuspocus!");
+    },
+    websocket: {
+      open(ws) {
+        ws.binaryType = "uint8array";
+        ws.data.connection = hocuspocus.handleConnection(ws, ws.data.request);
+      },
+      message(ws, message) {
+        const connection = ws.data.connection;
+        if (!connection) return;
+        connection.touch();
+        connection.handleMessage(
+          typeof message === "string"
+            ? new TextEncoder().encode(message)
+            : new Uint8Array(message)
+        );
+      },
+      close(ws, code, reason) {
+        ws.data.connection?.handleClose({ code, reason });
+      },
+    },
+  });
+
+  console.log(`[Hocuspocus] WebSocket server running at ws://0.0.0.0:${server.port}`);
+} else {
+  const server = new Server({ port, ...configuration });
+  server.listen();
+}
