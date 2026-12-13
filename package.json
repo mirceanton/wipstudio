@@ -60,7 +60,7 @@
     "nuqs": "^2.8.1",
     "pg": "^8.19.0",
     "react": "19.2.3",
-    "react-day-picker": "^9.13.0",
+    "react-day-picker": "^10.0.0",
     "react-dom": "19.2.3",
     "react-dropzone": "^20.0.0",
     "react-email": "^6.0.0",
