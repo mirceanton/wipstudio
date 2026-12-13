@@ -82,7 +82,7 @@
     "commit-and-tag-version": "^13.0.0",
     "concurrently": "^10.0.0",
     "drizzle-kit": "^0.31.7",
-    "eslint": "^10.0.0",
+    "eslint": "^9",
     "eslint-config-next": "16.0.10",
     "tailwindcss": "^4",
     "tsx": "^4.20.6",
