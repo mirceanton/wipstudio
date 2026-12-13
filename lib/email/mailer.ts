@@ -1,13 +1,13 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { render } from "@react-email/components";
 import type { ReactElement } from "react";
 import { getEmailConfig } from "@/lib/config";
 
 // Lazy initialization of email transporter
-let transporterInstance: nodemailer.Transporter | null = null;
+let transporterInstance: Transporter | null = null;
 let isEmailEnabled: boolean | null = null;
 
-function initTransporter(): nodemailer.Transporter | null {
+function initTransporter(): Transporter | null {
   if (isEmailEnabled !== null) {
     return transporterInstance;
   }
