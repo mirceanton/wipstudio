@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.11.0-fork.3](https://github.com/mirceanton/wipstudio/compare/v0.11.0-fork.2...v0.11.0-fork.3) (2026-12-13)
+
+### Maintenance
+
+* Update nodemailer to 10.x to address a security advisory, and update `@types/nodemailer` to 8.x.
+* Update runtime dependencies to their latest major versions: react-day-picker 10, react-dropzone 20, wavesurfer.js 8, lucide-react 1, react-email 6, and dotenv 18.
+* Update development tooling: `@types/node` 26, commit-and-tag-version 13, and concurrently 10.
+* Update GitHub Actions to their latest major versions and run CI against PostgreSQL 19.
+
+### Bug Fixes
+
+* Adapt the email transport and calendar components to the updated library APIs.
+
+### Deployment notes
+
+* No database migrations are required for this release.
+* Rebuild and restart the application and websocket containers to pick up the dependency updates.
+
 ## [0.11.0-fork.2](https://github.com/mirceanton/wipstudio/compare/v0.11.0-fork.1...v0.11.0-fork.2) (2026-12-06)
 
 ### Features
