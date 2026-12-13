@@ -2,7 +2,7 @@ name: wipstudio-dev
 
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     container_name: wipstudio-db-dev
     restart: unless-stopped
     env_file:
